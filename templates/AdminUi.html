@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance System Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="{{ url_for('static', filename='tailwindcss-browser.js') }}"></script>
+    <!--  select2 lib -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Dark background */
+            color: #f7fafc; /* Light text */
+        }
+
+        .input-file-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            width: 250px;
+        }
+
+        .input-file-trigger {
+            position: relative;
+            top: 0;
+            left: 0;
+            padding: 10px 15px;
+            background-color: #4a5568; /* Darker button color */
+            color: white;
+            font-size: 16px;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            border: 1px solid #718096;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-file-trigger:hover {
+            background-color: #718096;
+        }
+
+        .input-file-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-name {
+            margin-left: 10px;
+            font-size: 14px;
+            color: #cbd5e0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 150px;
+        }
+
+        #image-preview-container {
+            margin-top: 1rem;
+            display: none;
+            border: 1px solid #718096;
+            border-radius: 0.375rem;
+            padding: 0.5rem;
+            background-color: #2d3748;
+            max-width: 200px;
+        }
+
+        #image-preview {
+            max-width: 100%;
+            height: auto;
+            border-radius: 0.375rem;
+        }
+
+        .card {
+            background-color: #2d3748; /* Dark card background */
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+            padding: 2rem;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            border: 1px solid #4a5568;
+        }
+
+        .card:hover {
+            transform: translateY(-0.5rem);
+            box-shadow: 0 6px 8px -1px rgba(0, 0, 0, 0.4), 0 3px 6px -2px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-input {
+            border-radius: 0.375rem;
+            border: 1px solid #718096;
+            padding: 0.75rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.2s ease;
+            font-size: 1rem;
+            background-color: #4a5568;
+            color: #f7fafc;
+        }
+
+        .form-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary {
+            background-color: #667eea;
+            color: white;
+            font-semibold;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            font-size: 1rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background-color: #5652a3;
+            transform: translateY(-0.25rem);
+            box-shadow: 0 3px 7px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .table-container {
+            border-radius: 0.5rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+            border: 1px solid #4a5568;
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+
+        .custom-table thead tr {
+            background-color: #4a5568;
+            color: #f7fafc;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .custom-table th, .custom-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #718096;
+        }
+
+        .custom-table tbody tr:hover {
+            background-color: #374151;
+            transition: background-color 0.2s ease;
+        }
+
+        .custom-table tbody tr {
+            color: #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        .delete-btn {
+            background-color: #e53e3e;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            font-size: 0.875rem;
+            border: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .delete-btn:hover {
+            background-color: #c53030;
+            transform: translateY(-0.25rem);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .delete-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        .slide-in-left {
+            animation: slideInLeft 0.5s ease;
+        }
+
+        @keyframes slideInLeft {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* New CSS for video section with centering */
+        #video-section {
+            display: none; /* Hidden by default */
+            margin-top: 2rem;
+            border: 1px solid #4a5568;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+            background-color: #2d3748;
+            padding: 1rem;
+            animation: slideInDown 0.3s ease-out;
+        }
+        @keyframes slideInDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        #video-section h3 {
+            color: #e2e8f0;
+            font-semibold;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        #camera-feed-container {
+            width: 100%;
+            display: flex; /* Enable Flexbox for the container */
+            justify-content: center; /* Center content horizontally */
+            align-items: center; /* Center content vertically */
+            min-height: 300px; /* Optional: Set a minimum height for the container */
+        }
+
+        #camera-feed {
+            width: auto; /* Adjust as needed */
+            max-width: 200%; /* Ensure it doesn't exceed the container width */
+            height: auto; /* Maintain aspect ratio */
+            max-height: 800px; /* Optional: Set a maximum height */
+        }
+
+        /* FEILD - SHAP */
+        .select2-container--default .select2-selection--multiple {
+          background-color: #4a5568; /* مثل form-input */
+          border: 1px solid #718096;
+          border-radius: 0.375rem;
+          color: #f7fafc;
+          padding: 0.5rem;
+          min-height: 42px;
+        }
+        /* TAG*/
+        .select2-container--default .select2-selection__choice {
+          background-color: #1f2937 !important; /* bg-gray-800 */
+          border: 1px solid #4a5568 !important;
+          color: #f7fafc !important;
+          border-radius: 0.375rem;
+          padding: 2px 8px;
+          font-size: 0.875rem;
+        }
+
+        /* MENU */
+        .select2-container--default .select2-dropdown {
+          background-color: #4a5568;
+          border: 1px solid #4a5568;
+          border-radius: 0.375rem;
+        }
+
+
+
+
+
+
+
+
+    }
+    </style>
+</head>
+<body class="bg-gray-900">
+    <div class="min-h-screen flex flex-col">
+        <header class="bg-gray-800 py-4 px-6 shadow-md rounded-b-md border-b border-gray-700">
+            <div class="container mx-auto flex justify-between items-center">
+                <h1 class="text-xl font-semibold text-indigo-400 tracking-wider">Attendance System Admin Panel</h1>
+                <nav>
+                    <button id="logout-button" class="btn-primary bg-indigo-600 hover:bg-indigo-700">
+                        Logout
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="flex-1 container mx-auto py-8 px-6">
+            <section id="dashboard" class="mb-8">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-300 tracking-tight">Dashboard</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="card bg-gray-800 rounded-lg shadow-md p-6 flex flex-col justify-between border border-gray-700 fade-in">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-gray-400 font-medium">System Status</span>
+                            <span id="system-status" class="font-semibold text-red-400">Inactive</span>
+                        </div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-gray-400 font-medium">Total Students</span>
+                            <span id="total-students" class="font-semibold text-white">0</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-400 font-medium">Attendance Today</span>
+                            <span id="attendance-today" class="font-semibold text-white">0</span>
+                        </div>
+                    </div>
+                    <div class="card bg-gray-800 rounded-lg shadow-md p-6 border border-gray-700 fade-in">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-300 tracking-wide">Rooms</h3>
+                        <ul id="room-list" class="space-y-3">
+                            {% for room in rooms %}
+                            <li class="cursor-pointer hover:bg-gray-700 rounded-md p-2 transition-colors"
+                                data-room-id="{{ room[0]|lower|replace(' ', '-') }}"
+                                data-camera-url="{{ room[1] }}">  <!-- Add this line -->
+                                {{ room[0] }}
+                            </li>
+                            {% endfor %}
+
+                        </ul>
+                    </div>
+                </div>
+                <div id="video-section" class="hidden">
+                    <h3 class="text-lg font-semibold text-gray-300 tracking-wide">Camera Feed</h3>
+                    <div id="camera-feed-container">
+                        <img id="camera-feed" src="" alt="Camera Feed">
+                    </div>
+                </div>
+                <div class="mt-8 flex justify-center space-x-4">
+                    <form id="start-attendance" action="/Start_recognition_model" method="GET">
+                        <button id="start-attendance-button" class="btn-primary bg-green-600 hover:bg-green-700">Start Recognition</button>
+                    </form>
+                    <form id="stop-attendance" action="/Set_System_Inactive" method="GET">
+                        <button id="stop-attendance-button" class="btn-primary bg-red-600 hover:bg-red-700">
+                            Stop Attendance
+                        </button>
+                    </form>
+                </div>
+                <div class="mt-6 flex justify-center">
+                  <div class="w-full max-w-md">
+                    <h2 class="text-white font-bold text-xl mb-2 text-center">Live names</h2>
+                    <div class="overflow-x-auto border border-gray-700 rounded-lg">
+                      <table class="min-w-full text-sm text-white text-center table-fixed">
+                        <thead class="bg-gray-800 text-xs uppercase tracking-wider text-gray-300">
+
+                        </thead>
+                        <tbody id="live-student-body" class="bg-gray-900">
+                          <!-- Student rows will be inserted here -->
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+            </section>
+
+            <section id="attendance-records" class="mb-8">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-300 tracking-tight">Attendance Records</h2>
+                <div class="card bg-gray-800 rounded-lg shadow-md p-6 mb-6 border border-gray-700 fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="filter-day" class="block text-gray-400 text-sm font-bold mb-2">Day of the Week</label>
+                            <select id="filter-day"  multiple>
+                                <option value="Sunday">Sunday</option>
+                                <option value="Monday">Monday</option>
+                                <option value="Tuesday">Tuesday</option>
+                                <option value="Wednesday">Wednesday</option>
+                                <option value="Thursday">Thursday</option>
+                                <option value="Friday">Friday</option>
+                                <option value="Saturday">Saturday</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-room" class="block text-gray-400 text-sm font-bold mb-2">Room</label>
+                            <select id="filter-room" class="form-input">
+                                <option value="">All Rooms</option>
+                                {% for room in rooms %}
+                                <option value="{{ room[0]|lower|replace(' ', '-') }}">{{ room[0] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-student" class="block text-gray-400 text-sm font-bold mb-2">Student ID</label>
+                            <input type="text" id="filter-student" class="form-input" placeholder="Enter Student ID">
+                        </div>
+                        <div>
+                            <label for="filter-period" class="block text-gray-400 text-sm font-bold mb-2">Time Period</label>
+                            <input type="text" id="filter-period" class="form-input" placeholder="e.g., 10:00 - 11:00">
+                        </div>
+                        <div id="student-info" class="mt-6 hidden flex space-x-4">
+                            <p id="student-attendance-result" class="font-semibold text-gray-400"></p>
+
+                        </div>
+
+
+
+                    </div>
+                    <div class="mt-6 flex space-x-4">
+                        <button id="show-results-button" class="btn-primary bg-indigo-600 hover:bg-indigo-700">
+                            Show Results
+                        </button>
+                        <button id="export-csv-button" class="btn-primary bg-blue-600 hover:bg-blue-700">
+                            Export to CSV
+                        </button>
+                    </div>
+
+                </div>
+                <div id ="attendance-table-container" class="table-container bg-gray-800 rounded-lg shadow-md p-0 overflow-x-auto fade-in hidden">
+                    <table id="students-table" class="custom-table min-w-full table-auto rounded-lg ">
+                        <thead class="bg-gray-700">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-gray-300">Student ID</th>
+                                <th class="px-4 py-2 text-left text-gray-300">Name</th>
+                                <th class="px-4 py-2 text-left text-gray-300">Room</th>
+                                <th class="px-4 py-2 text-left text-gray-300">Day </th>
+                                <th class="px-4 py-2 text-left text-gray-300">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="students-table-body" class="text-gray-200">
+
+                    </table>
+                </div>
+                <!-- ░░ Students Management ░░ -->
+                <h2 class="text-2xl font-semibold mb-6 text-gray-300 tracking-tight">
+                  Students Management
+                </h2>
+
+                <div class="card bg-gray-800 rounded-lg shadow-md p-6 mb-6
+                            border border-gray-700 fade-in max-w-4xl mx-auto">
+
+                  <h3 class="text-lg font-semibold mb-4 text-gray-300 tracking-wide">
+                    Add New Student
+                  </h3>
+
+                  <form id="add-student-form"
+                        class="flex flex-col items-center gap-6"
+                        enctype="multipart/form-data">
+
+                    <div id="response-message" class="text-center text-green-400"></div>
+
+                    <!-- صورة الطالب ------------------------------------------------------->
+                    <div class="w-full max-w-md text-center">
+                      <label for="new-student-image"
+                             class="block text-gray-400 text-sm font-bold mb-2">
+                        Student Image
+                      </label>
+
+                      <div class="input-file-container flex flex-col items-center
+                                  bg-gray-700 p-4 rounded-md border border-gray-600">
+
+                        <div class="input-file-trigger cursor-pointer bg-blue-600
+                                    hover:bg-blue-700 text-white px-4 py-2 rounded mb-2">
+                          Upload Image
+                        </div>
+
+                        <!-- input الملف الحقيقى (مخفى بالشفافية فقط) -->
+                        <input type="file" id="new-student-image" accept="image/*"
+                               class="input-file-input" required>
+
+                        <span class="file-name text-gray-300 text-sm">
+                          No file selected
+                        </span>
+                      </div>
+
+                      <div id="image-preview-container" class="mt-4 hidden">
+                        <img id="image-preview" src="#"
+                             class="rounded-md mx-auto max-h-48 border border-gray-600 shadow"
+                             alt="Image Preview">
+                      </div>
+
+                      <p class="text-gray-400 text-xs mt-4">
+                        File name format: <strong>Full&nbsp;Name_StudentID.jpg</strong><br>
+                        Example: <code class="text-gray-300">
+                          Chris Pratt_120200353.jpg
+                        </code>
+                      </p>
+                    </div>
+
+                    <button type="submit"
+                            class="btn-primary bg-green-600 hover:bg-green-700
+                                   text-white font-semibold py-2 px-6 rounded-md">
+                      Add Student
+                    </button>
+                  </form>
+                </div>
+
+
+
+
+
+
+
+
+
+
+                <script> <!-- Ameen script-->
+                    document.getElementById('add-student-form').addEventListener('submit', async function(e) {
+                        e.preventDefault();
+
+
+                        const imageInput = document.getElementById('new-student-image');
+                        const imageFile  = imageInput.files[0];
+
+                        if (!imageFile) {
+                            alert("NO image ");
+                            return;
+                        }
+                        const formData = new FormData();
+                        formData.append('student_image', imageFile);
+
+
+
+
+                        try {
+                            const response = await fetch('/add-student', {
+                                method: 'POST',
+                                body: formData
+                            });
+
+                            const text = await response.text();
+
+
+                            const messageDiv = document.getElementById('response-message');
+                            messageDiv.textContent = text;
+
+                            if (text.includes("successfully")) {
+                                this.reset();
+                            }
+                        } catch (error) {
+                            alert("Error " + error.message);
+                        }
+                    });
+                    / اختيار الملف + معاينة/
+                    const fileTrigger = document.querySelector('.input-file-trigger');
+                    const fileInput   = document.getElementById('new-student-image');
+                    const fileNameEl  = document.querySelector('.file-name');
+                    const previewBox  = document.getElementById('image-preview-container');
+                    const previewImg  = document.getElementById('image-preview');
+
+                    fileTrigger.addEventListener('click', () => fileInput.click());
+
+                    fileInput.addEventListener('change', () => {
+                      if (fileInput.files[0]) {
+                        fileNameEl.textContent = fileInput.files[0].name;
+
+                        const reader = new FileReader();
+                        reader.onload = e => {
+                          previewImg.src = e.target.result;
+                          previewBox.classList.remove('hidden');
+                        };
+                        reader.readAsDataURL(fileInput.files[0]);
+                      } else {
+                        fileNameEl.textContent = 'No file selected';
+                        previewBox.classList.add('hidden');
+                      }
+                    });
+
+                    document.getElementById("show-results-button").addEventListener("click", function () {
+                        const studentId = document.getElementById("filter-student").value;
+                        const daySelect = document.getElementById("filter-day");
+                        const dayOfWeek = selectedDays = Array.from(daySelect.selectedOptions).map(option => option.value);
+                        const roomName = document.getElementById("filter-room").value;
+                        const timePeriod = document.getElementById("filter-period").value;
+
+                        const studentsTableBody = document.getElementById('students-table-body');
+                        studentsTableBody.innerHTML = '';
+
+                        // Add loading row
+                        const loadingRow = studentsTableBody.insertRow();
+                        const loadingCell = loadingRow.insertCell();
+                        loadingCell.colSpan = 5;
+                        loadingCell.classList.add("text-center", "py-4", "text-gray-400");
+                        loadingCell.textContent = "Loading...";
+
+                        // Show the table container
+                        document.getElementById("attendance-table-container").classList.remove("hidden");
+
+                        // ===== 1. Show summary (student percentage)
+                        fetch('/get_student_attendance', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                student_id: studentId,
+                                day_of_week: dayOfWeek,
+                                room_name: roomName,
+                                time_period: timePeriod
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (Array.isArray(data)) {
+                                if (data.length === 1) {
+                                    const student = data[0];
+                                    document.getElementById("student-attendance-result").textContent =
+                                        `${student.name} has ${student.percentage}% attendance for ${student.attended} lectures out of ${student.total_sessions}`;
+                                    document.getElementById("student-info").style.display = 'block';
+                                } else {
+                                    document.getElementById("student-info").style.display = 'none';
+                                }
+                            } else if (data.success) {
+                                document.getElementById("student-attendance-result").textContent =
+                                    `${data.name} has ${data.percentage}% attendance for ${data.attended} lectures out of ${data.total_sessions}`;
+                                document.getElementById("student-info").style.display = 'block';
+                            } else {
+                                alert("Student is not found");
+                            }
+                        })
+                        .catch(error => {
+                            console.error("Error fetching summary:", error);
+                            alert("An error occurred while loading student summary");
+                        });
+
+                        // ===== 2. Show full table
+                        fetch('/export_json', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                student_id: studentId,
+                                day_of_week: dayOfWeek,
+                                room_name: roomName,
+                                time_period: timePeriod
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            studentsTableBody.innerHTML = ''; // Clear loading row
+
+                            if (data.length === 0) {
+                                const row = studentsTableBody.insertRow();
+                                const cell = row.insertCell();
+                                cell.colSpan = 5;
+                                cell.textContent = "No records found";
+                                cell.classList.add("text-center", "text-red-400");
+                                return;
+                            }
+
+                            data.forEach(item => {
+                                const row = studentsTableBody.insertRow();
+                                row.insertCell().textContent = item.student_id;
+                                row.insertCell().textContent = item.name;
+                                row.insertCell().textContent = item.room;
+                                row.insertCell().textContent = item.day;
+                                row.insertCell().textContent = item.timestamp;
+                            });
+
+                            document.getElementById("attendance-table-container").classList.remove("hidden");
+                        })
+                        .catch(err => {
+                            studentsTableBody.innerHTML = '';
+                            console.error("Error loading attendance data:", err);
+                            alert("Failed to load attendance table");
+                        });
+                    });
+
+
+                    document.getElementById("export-csv-button").addEventListener("click", function () {
+                        const studentId = document.getElementById("filter-student").value;
+                         const daySelect = document.getElementById("filter-day");
+                        const dayOfWeek = selectedDays = Array.from(daySelect.selectedOptions).map(option => option.value);
+                        const roomName = document.getElementById("filter-room").value;
+                        const timePeriod = document.getElementById("filter-period").value;
+
+                        fetch('/export_csv', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                student_id: studentId,
+                                day_of_week: dayOfWeek,
+                                room_name: roomName,
+                                time_period: timePeriod
+                            })
+                        })
+                        .then(response => {
+                            if (!response.ok) {
+                                // Handle JSON error response
+                                return response.json().then(err => {
+                                    throw new Error(err.message || "Failed to export CSV");
+                                });
+                            }
+                            return response.blob();
+                        })
+                        .then(blob => {
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            const now = new Date();
+                            const adjusted = new Date(now.getTime() + 3 * 60 * 60 * 1000);
+                            const timestamp = adjusted.toISOString().replace(/[:.]/g, '-');
+
+                            const fileId = studentId.trim() === "" ? "all_students" : studentId;
+
+                            a.href = url;
+                            a.download = `attendance_${fileId}_${timestamp}.csv`;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            window.URL.revokeObjectURL(url);
+                        })
+                        .catch(error => {
+                            if (error.message.includes("not found") || error.message.includes("No students found")) {
+                                alert("No attendance records found for the selected criteria.");
+                            } else {
+                                console.error('Error exporting CSV:', error);
+                                alert("An error occurred while exporting the CSV.");
+                            }
+                        });
+                    });
+
+                  document.getElementById("logout-button").addEventListener("click", function () {
+                  fetch('/logout', {
+                    method: 'POST'
+                  })
+                  .then(response => response.json())
+                  .then(data => {
+                    if (data.success) {
+                      window.location.href = '/';
+                      alert("Logged out successfully");
+                    } else {
+                      alert("Logout failed");
+                    }
+                  })
+                  .catch(error => {
+                    console.error("Logout error:", error);
+                    alert("Error during logout");
+                  });
+                });
+                //-----days
+                $(document).ready(function() {
+                    $('#filter-day').select2({
+                        placeholder: "Select day(s)",
+                        allowClear: true,
+                        width: '100%'
+                    });
+                $('#filter-day').on('select2:open', function () {
+                setTimeout(function () {
+                  $('.select2-dropdown').addClass('bg-gray-800 border border-gray-700 text-gray-100 rounded-md');
+                  $('.select2-results__option').addClass('hover:bg-gray-700 text-gray-100');
+                  $('.select2-selection__choice').addClass('bg-gray-700 text-gray-100 border border-gray-600 rounded');
+                  $('.select2-search__field').addClass('bg-gray-700 text-white border border-gray-600 rounded');
+                }, 10);
+              });
+
+                });
+
+
+
+
+
+
+
+
+
+
+                </script>
+
+
+
+
+
+            </section>
+        </main>
+
+        <footer class="bg-gray-800 py-4 px-6 text-center rounded-t-md border-t border-gray-700">
+            <p class="text-gray-400 text-sm">© 2025 Facial Recognition Attendance System. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.querySelector('.input-file-input');
+            const fileTrigger = document.querySelector('.input-file-trigger');
+            const fileName = document.querySelector('.file-name');
+            const imagePreviewContainer = document.getElementById('image-preview-container');
+            const imagePreview = document.getElementById('image-preview');
+            const roomList = document.getElementById('room-list');
+            const filterRoomSelect = document.getElementById('filter-room');
+            const newStudentRoomSelect = document.getElementById('new-student-room');
+            const studentsTableBody = document.getElementById('students-table-body');
+            const videoSection = document.getElementById('video-section');
+            const cameraFeed = document.getElementById('camera-feed');
+            const startAttendanceButton = document.getElementById('start-attendance-button');
+            const stopAttendanceButton = document.getElementById('stop-attendance-button');
+            const systemStatusElement = document.getElementById('system-status'); // Get the system status element
+
+            // Set initial status to 'Inactive' and red color
+            systemStatusElement.textContent = 'Inactive';
+            systemStatusElement.classList.add('text-red-400');
+            systemStatusElement.classList.remove('text-green-400');
+
+
+            startAttendanceButton.addEventListener('click', function() {
+                // Set system status to 'Active' when Start Recognition is clicked
+                systemStatusElement.textContent = 'Active';
+                systemStatusElement.classList.remove('text-red-400'); // Remove red color if it was inactive
+                systemStatusElement.classList.add('text-green-400'); // Add green color for active
+                if (!dashboardInterval) {
+                    updateDashboardStats();
+                    dashboardInterval = setInterval(updateDashboardStats, 3000);// refresh time----------------
+                }
+                if (!window.recentStudentsInterval) {
+                    updateRecentStudents();
+                    window.recentStudentsInterval = setInterval(updateRecentStudents, 1000);
+                }
+            });
+
+            stopAttendanceButton.addEventListener('click', async function() {
+                cameraFeed.src = ""; // Clear the src to stop the stream
+                videoSection.style.display = 'none';
+                // Set system status to 'Inactive' when Stop Attendance is clicked
+                systemStatusElement.textContent = 'Inactive';
+                systemStatusElement.classList.remove('text-green-400'); // Remove green color if it was active
+                systemStatusElement.classList.add('text-red-400'); // Add red color for inactive
+
+                if (dashboardInterval) {
+                    clearInterval(dashboardInterval);
+                    dashboardInterval = null;
+                }
+                if (window.recentStudentsInterval) {
+                    clearInterval(window.recentStudentsInterval);
+                    window.recentStudentsInterval = null;
+                }
+
+                // Send a request to the backend to stop the recognition model
+                try {
+                    const response = await fetch('/Stop_recognition_model', {
+                        method: 'GET' // Assuming GET is sufficient to trigger the stop
+                    });
+                    if (!response.ok) {
+                        console.error('Failed to stop recognition model:', response.statusText);
+                    } else {
+                        console.log('Recognition model stopped successfully.');
+                    }
+                } catch (error) {
+                    console.error('Error stopping recognition model:', error);
+                }
+            });
+
+            // Attach click handlers to existing room elements
+            document.querySelectorAll('#room-list li').forEach(roomElement => {
+                roomElement.addEventListener('click', () => {
+                    showCameraFeed(roomElement);
+                });
+            });
+
+            let dashboardInterval = null;
+            updateDashboardStats(); // Fetch dashboard values once when page loads
+
+            function updateDashboardStats() {
+                fetch('/dashboard_stats')
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById("total-students").textContent = data.total_students;
+                        document.getElementById("attendance-today").textContent = data.attendance_today;
+                    })
+                    .catch(error => {
+                        console.error("Failed to fetch dashboard stats:", error);
+                    });
+            }
+
+
+            function populateStudentsTable(students) {
+                studentsTableBody.innerHTML = ''; // Clear existing rows
+                students.forEach(student => {
+                    const row = studentsTableBody.insertRow();
+                    const idCell = row.insertCell();
+                    const nameCell = row.insertCell();
+                    const actionsCell = row.insertCell();
+
+                    idCell.textContent = student.id;
+                    nameCell.textContent = student.name;
+
+                    const deleteButton = document.createElement('button');
+                    deleteButton.textContent = 'Delete';
+                    deleteButton.classList.add('delete-btn', 'ml-2');
+                    // Add delete functionality here
+                    actionsCell.appendChild(deleteButton);
+                });
+            }
+
+            populateStudentsTable(studentsData);
+
+            fileTrigger.addEventListener('click', function(e) {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', function() {
+                if (fileInput.files && fileInput.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        imagePreview.src = e.target.result;
+                        imagePreviewContainer.style.display = 'block';
+                    }
+                    reader.readAsDataURL(fileInput.files[0]);
+                    fileName.textContent = fileInput.files[0].name;
+                } else {
+                    fileName.textContent = 'No file selected';
+                    imagePreviewContainer.style.display = 'none';
+                    imagePreview.src = '#';
+                }
+            });
+
+            function showCameraFeed(roomElement) {
+                // Get the camera URL from the data attribute
+                const cameraUrl = roomElement.dataset.cameraUrl;
+
+                // Construct the video feed URL with the camera source
+                cameraFeed.src = `/video_feed?camera_url=${encodeURIComponent(cameraUrl)}`;
+
+                videoSection.style.display = 'block';
+            }
+
+            // Update event listeners
+            document.querySelectorAll('#room-list li').forEach(roomElement => {
+                roomElement.addEventListener('click', () => showCameraFeed(roomElement));
+            });
+
+        });
+
+        function formatToLocalTime(utcString) {
+            const utcDate = new Date(utcString); // الوقت القادم من الداتا بيز
+            const localDate = new Date(utcDate.getTime() + 3 * 60 * 60 * 1000); // أضف 3 ساعات
+
+            const year = localDate.getFullYear();
+            const month = String(localDate.getMonth() + 1).padStart(2, '0');
+            const day = String(localDate.getDate()).padStart(2, '0');
+            const hours = String(localDate.getHours()).padStart(2, '0');
+            const minutes = String(localDate.getMinutes()).padStart(2, '0');
+            const seconds = String(localDate.getSeconds()).padStart(2, '0');
+
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+        function updateRecentStudents() {
+            fetch('/recent_students')
+                .then(response => response.json())
+                .then(data => {
+                    const tbody = document.getElementById("live-student-body");
+                    tbody.innerHTML = ""; // clear previous rows
+
+                    data.forEach(student => {
+                        const row = document.createElement("tr");
+                        row.className = "border-b border-gray-700 hover:bg-gray-800";
+
+                        // احسب الوقت المحلي
+                        const localTime = formatToLocalTime(student.timestamp);
+
+                        row.innerHTML = `
+                            <td class="px-4 py-2 border border-gray-700">${student.name}</td>
+                            <td class="px-4 py-2 border border-gray-700">${localTime}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                })
+                .catch(error => console.error("Error loading recent students:", error));
+        }
+
+    </script>
+
+
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Setup & Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="{{ url_for('static', filename='tailwindcss-browser.js') }}"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Dark background */
+            color: #f7fafc; /* Light text */
+        }
+        .card {
+            background-color: #2d3748; /* Dark card background */
+            border-radius: 0.75rem; /* More rounded corners */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+            padding: 2rem;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            border: 1px solid #4a5568;
+        }
+        .card:hover {
+            transform: translateY(-0.25rem); /* Slightly less lift on hover */
+            box-shadow: 0 6px 8px -1px rgba(0, 0, 0, 0.4), 0 3px 6px -2px rgba(0, 0, 0, 0.3);
+        }
+        .form-input {
+            border-radius: 0.375rem;
+            border: 1px solid #718096;
+            padding: 0.75rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            font-size: 1rem;
+            background-color: #4a5568;
+            color: #f7fafc;
+        }
+        .form-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+        }
+        .btn-primary {
+            background-color: #667eea; /* Default color, overridden by specific classes */
+            color: white;
+            font-weight: 600; /* semibold */
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            font-size: 1rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+            border: none;
+        }
+        .btn-primary:hover {
+            background-color: #5a67d8; /* Default hover, overridden by specific classes */
+            transform: translateY(-0.125rem); /* Subtle lift */
+            box-shadow: 0 3px 7px rgba(0, 0, 0, 0.4);
+        }
+        .btn-primary:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        .message-box {
+            background-color: #2d3748;
+            color: #f7fafc;
+            border: 1px solid #4a5568;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-top: 1rem;
+            display: none; /* Hidden by default */
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        .message-box.success {
+            border-color: #48bb78; /* Green border */
+            color: #90ee90; /* Light green text */
+        }
+        .message-box.error {
+            border-color: #ef4444; /* Red border */
+            color: #fca5a5; /* Light red text */
+        }
+        /* Styles for the toggle switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            -webkit-transition: .4s;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #667eea; /* Purple color */
+        }
+
+        input:focus + .slider {
+            box-shadow: 0 0 1px #667eea;
+        }
+
+        input:checked + .slider:before {
+            -webkit-transform: translateX(16px);
+            -ms-transform: translateX(16px);
+            transform: translateX(16px);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 min-h-screen flex items-center justify-center py-10">
+    <div class="container mx-auto px-6 max-w-4xl">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-indigo-400 tracking-tight mb-4">Initial System Setup</h1>
+            <p class="text-gray-300 text-lg">Configure your attendance system with essential settings.</p>
+        </header>
+
+        <main class="space-y-8">
+            <!-- Encryption Key Directory Section (Togglable) -->
+            <section class="card slide-in-top">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-300 tracking-wide">Encryption Key Directory (Optional)</h2>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-encryption-section">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div id="encryption-key-content" class="hidden">
+                    <form id="set-encryption-directory-form">
+                        <div class="mb-4">
+                            <label for="encryption-directory" class="block text-gray-400 text-sm font-bold mb-2">Path to Encryption Key Directory</label>
+                            <input type="text" id="encryption-directory" class="form-input" placeholder="e.g., /path/to/encryption_keys" required>
+                            <p class="text-gray-500 text-xs mt-2">This directory will store your encryption keys for sensitive data.</p>
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="btn-primary w-full bg-purple-600 hover:bg-purple-700">Set Encryption Directory</button>
+                        </div>
+                    </form>
+                    <div id="encryption-message-box" class="message-box"></div>
+                </div>
+            </section>
+
+            <section class="card slide-in-top">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-300 tracking-wide">Add New Administrator</h2>
+                <form id="add-admin-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="admin-name" class="block text-gray-400 text-sm font-bold mb-2">Name</label>
+                        <input type="text" id="admin-name" class="form-input" placeholder="Enter admin's full name" required>
+                    </div>
+                    <div>
+                        <label for="admin-username" class="block text-gray-400 text-sm font-bold mb-2">Username</label>
+                        <input type="text" id="admin-username" class="form-input" placeholder="Choose a username" required>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="admin-password" class="block text-gray-400 text-sm font-bold mb-2">Password</label>
+                        <input type="password" id="admin-password" class="form-input" placeholder="Set a strong password" required>
+                    </div>
+                    <div class="md:col-span-2 mt-4">
+                        <button type="submit" class="btn-primary w-full bg-purple-600 hover:bg-purple-700">Add Administrator</button>
+                    </div>
+                </form>
+                <div id="admin-message-box" class="message-box"></div>
+            </section>
+            <!-- Add Room Section -->
+            <section class="card slide-in-top">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-300 tracking-wide">Add New Room</h2>
+                <form id="add-room-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="room-name" class="block text-gray-400 text-sm font-bold mb-2">Room Name</label>
+                        <input type="text" id="room-name" class="form-input" placeholder="e.g., Classroom A, Lab 101" required>
+                    </div>
+                    <div>
+                        <label for="camera-link" class="block text-gray-400 text-sm font-bold mb-2">Camera Stream URL</label>
+                        <input type="url" id="camera-link" class="form-input" placeholder="e.g., http://your-camera-ip/stream" required>
+                    </div>
+                    <div class="md:col-span-2 mt-4">
+                        <button type="submit" class="btn-primary w-full bg-purple-600 hover:bg-purple-700">Add Room</button>
+                    </div>
+                </form>
+                <div id="room-message-box" class="message-box"></div>
+            </section>
+
+            <!-- Specify Student Photo Directory Section -->
+            <section class="card slide-in-top">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-300 tracking-wide">Student Photo Directory</h2>
+                <form id="set-directory-form">
+                    <div class="mb-4">
+                        <label for="photo-directory" class="block text-gray-400 text-sm font-bold mb-2">Path to Student Photos Directory</label>
+                        <input type="text" id="photo-directory" class="form-input" placeholder="e.g., /path/to/student_photos" required>
+                        <p class="text-gray-500 text-xs mt-2">This should be a path accessible by the backend server.</p>
+                    </div>
+                    <div class="mt-4">
+                        <button type="submit" class="btn-primary w-full bg-purple-600 hover:bg-purple-700">Set Directory</button>
+                    </div>
+                </form>
+                <div id="directory-message-box" class="message-box"></div>
+            </section>
+
+            <!-- Done Button Section -->
+            <section class="mt-10">
+                <form id="done" action="/db_construction_done" method="GET">
+                    <button id="done-button" class="btn-primary w-full bg-purple-600 hover:bg-purple-700">Done</button>
+                </form>
+            </section>
+        </main>
+
+        <footer class="text-center mt-10 py-4 px-6 text-gray-400 text-sm rounded-t-md border-t border-gray-700">
+            <p>© 2025 Facial Recognition Attendance System. Setup Panel.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Helper function to display messages
+        function showMessage(messageBoxId, message, isSuccess) {
+            const messageBox = document.getElementById(messageBoxId);
+            messageBox.textContent = message;
+            messageBox.className = 'message-box'; // Reset classes
+            if (isSuccess) {
+                messageBox.classList.add('success');
+            } else {
+                messageBox.classList.add('error');
+            }
+            messageBox.style.display = 'block'; // Show the message box
+            setTimeout(() => {
+                messageBox.style.display = 'none'; // Hide after 5 seconds
+            }, 5000);
+        }
+
+        // Add Admin Form Submission
+        document.getElementById('add-admin-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('admin-name').value.trim();
+            const username = document.getElementById('admin-username').value.trim();
+            const password = document.getElementById('admin-password').value.trim();
+
+            if (!name || !username || !password) {
+                showMessage('admin-message-box', 'Please fill in all administrator fields.', false);
+                return;
+            }
+
+            try {
+                const response = await fetch('/add-admin', { // Hypothetical backend endpoint
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, username, password })
+                });
+
+                const data = await response.json(); // Assuming JSON response
+
+                if (response.ok) {
+                    // Update success message with admin name/username
+                    showMessage('admin-message-box', `${name} (${username}) has been added as an administrator!`, true);
+                    this.reset(); // Clear form fields on success
+                } else {
+                    showMessage('admin-message-box', data.message || 'Failed to add administrator.', false);
+                }
+            } catch (error) {
+                console.error('Error adding admin:', error);
+                showMessage('admin-message-box', 'An error occurred while adding administrator.', false);
+            }
+        });
+
+        // Add Room Form Submission
+        document.getElementById('add-room-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const roomName = document.getElementById('room-name').value.trim();
+            const cameraLink = document.getElementById('camera-link').value.trim();
+
+            if (!roomName || !cameraLink) {
+                showMessage('room-message-box', 'Please fill in all room fields.', false);
+                return;
+            }
+
+            try {
+                const response = await fetch('/add-room', { // Hypothetical backend endpoint
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_name: roomName, camera_link: cameraLink })
+                });
+
+                const data = await response.json(); // Assuming JSON response
+
+                if (response.ok) {
+                    // Update success message with room name
+                    showMessage('room-message-box', `${roomName} room has been added!`, true);
+                    this.reset(); // Clear form fields on success
+                } else {
+                    showMessage('room-message-box', data.message || 'Failed to add room.', false);
+                }
+            } catch (error) {
+                console.error('Error adding room:', error);
+                showMessage('room-message-box', 'An error occurred while adding room.', false);
+            }
+        });
+
+        // Set Photo Directory Form Submission
+        document.getElementById('set-directory-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const directoryPath = document.getElementById('photo-directory').value.trim();
+
+            if (!directoryPath) {
+                showMessage('directory-message-box', 'Please enter a directory path.', false);
+                return;
+            }
+
+            try {
+                const response = await fetch('/change_known_facses', { // Hypothetical backend endpoint
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ directory_path: directoryPath })
+                });
+
+                const data = await response.json(); // Assuming JSON response
+
+                if (response.ok) {
+                    showMessage('directory-message-box', data.message || 'Photo directory set successfully!', true);
+                } else {
+                    showMessage('directory-message-box', data.message || 'Failed to set photo directory.', false);
+                }
+            } catch (error) {
+                console.error('Error setting directory:', error);
+                showMessage('directory-message-box', 'An error occurred while setting the directory.', false);
+            }
+        });
+
+        // Encryption Key Directory Form Submission
+        document.getElementById('set-encryption-directory-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const encryptionDirectory = document.getElementById('encryption-directory').value.trim();
+
+            if (!encryptionDirectory) {
+                showMessage('encryption-message-box', 'Please enter a directory path for encryption keys.', false);
+                return;
+            }
+
+            try {
+                const response = await fetch('/set_encryption_key_directory', { // Hypothetical backend endpoint
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ encryption_directory: encryptionDirectory })
+                });
+
+                const data = await response.json(); // Assuming JSON response
+
+                if (response.ok) {
+                    showMessage('encryption-message-box', data.message || 'Encryption key directory set successfully!', true);
+                } else {
+                    showMessage('encryption-message-box', data.message || 'Failed to set encryption key directory.', false);
+                }
+            } catch (error) {
+                console.error('Error setting encryption directory:', error);
+                showMessage('encryption-message-box', 'An error occurred while setting the encryption directory.', false);
+            }
+        });
+
+        // Toggle encryption key directory section
+        document.getElementById('toggle-encryption-section').addEventListener('change', function() {
+            const encryptionContent = document.getElementById('encryption-key-content');
+            if (this.checked) {
+                encryptionContent.classList.remove('hidden');
+            } else {
+                encryptionContent.classList.add('hidden');
+            }
+        });
+
+
+        // Done button functionality (add your desired action here)
+        document.getElementById('done-button').addEventListener('click', function() {
+            // Example: Redirect to a dashboard or main application page
+            // window.location.href = '/dashboard';
+            console.log('Setup complete! "Done" button clicked.');
+            // You might want to display a final message or trigger a backend completion step
+            showMessage('directory-message-box', 'Initial setup is complete. You can now proceed to the main application.', true);
+        });
+    </script>
+</body>
+</html>
